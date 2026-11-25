@@ -1,7 +1,7 @@
 {
 	"name": "mediahide",
 	"version": "1.0.0",
-	"description": "Hide non-note files such as photos, videos, GIFs, and other media from the file explorer.",
+	"description": "Automatically hide photos and other media, toggleable anytime.",
 	"main": "main.js",
 	"repository": {
 		"type": "git",
