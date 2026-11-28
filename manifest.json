@@ -3,7 +3,7 @@
 	"name": "Mediahide",
 	"version": "1.0.0",
 	"minAppVersion": "1.4.0",
-	"description": "Hide non-note files such as photos, videos, GIFs, and other media from the file explorer.",
+	"description": "Automatically hide photos and other media, toggleable anytime.",
 	"author": "Finn-Christopher Krause",
 	"authorUrl": "https://github.com/finnxwz",
 	"isDesktopOnly": false
