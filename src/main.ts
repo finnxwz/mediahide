@@ -1,8 +1,8 @@
 import { Plugin, TFile, TFolder, WorkspaceWindow } from "obsidian";
-import { buildMediahideCss } from "./css";
 import {
 	findPureMediaFolders,
 	getEffectiveAllowedExtensions,
+	isPathVisible,
 	VaultFileNode,
 	VaultFolderNode,
 } from "./filter";
@@ -13,8 +13,14 @@ import {
 	normalizeSettings,
 } from "./settings";
 
-const STYLE_ELEMENT_ID = "mediahide-styles";
-const VAULT_REFRESH_DEBOUNCE_MS = 100;
+const BODY_ENABLED_CLASS = "mediahide-enabled";
+const ITEM_HIDDEN_CLASS = "mediahide-hidden";
+const FILE_EXPLORER_VIEW_TYPE = "file-explorer";
+const VAULT_REFRESH_DEBOUNCE_MS = 50;
+
+function isElementNode(node: Node): node is HTMLElement {
+	return node.nodeType === Node.ELEMENT_NODE;
+}
 
 function toVaultFolderNode(folder: TFolder): VaultFolderNode {
 	const children: Array<VaultFileNode | VaultFolderNode> = [];
@@ -41,8 +47,10 @@ function toVaultFolderNode(folder: TFolder): VaultFolderNode {
 export default class MediahidePlugin extends Plugin {
 	settings: MediahideSettings = { ...DEFAULT_SETTINGS };
 
-	private styleElements = new Map<Document, HTMLStyleElement>();
-	private lastAppliedCss = "";
+	private allowedExtensions: string[] = [];
+	private hiddenFolderPaths = new Set<string>();
+	private trackedDocuments = new Set<Document>();
+	private containerObservers = new Map<HTMLElement, MutationObserver>();
 	private refreshTimer: number | null = null;
 	private isUnloaded = false;
 
@@ -52,23 +60,32 @@ export default class MediahidePlugin extends Plugin {
 
 		this.addSettingTab(new MediahideSettingTab(this.app, this));
 
-		// Apply file-hiding CSS immediately to avoid any startup flicker.
-		this.ensureStyleElement(document);
-		this.applyStyles(false);
+		this.enableDocument(document);
+		this.recomputeFilterState(false);
+		this.syncFileExplorers();
+
+		this.registerEvent(
+			this.app.workspace.on("layout-change", () => {
+				if (this.isUnloaded) {
+					return;
+				}
+				this.syncFileExplorers();
+			}),
+		);
 
 		this.registerEvent(
 			this.app.workspace.on("window-open", (_win: WorkspaceWindow, windowObj: Window) => {
 				if (this.isUnloaded) {
 					return;
 				}
-				const styleEl = this.ensureStyleElement(windowObj.document);
-				styleEl.textContent = this.lastAppliedCss;
+				this.enableDocument(windowObj.document);
+				this.syncFileExplorers();
 			}),
 		);
 
 		this.registerEvent(
 			this.app.workspace.on("window-close", (_win: WorkspaceWindow, windowObj: Window) => {
-				this.removeStyleElement(windowObj.document);
+				this.cleanupDocument(windowObj.document);
 			}),
 		);
 
@@ -102,11 +119,16 @@ export default class MediahidePlugin extends Plugin {
 			this.refreshTimer = null;
 		}
 
-		for (const styleEl of this.styleElements.values()) {
-			styleEl.remove();
+		for (const observer of this.containerObservers.values()) {
+			observer.disconnect();
 		}
-		this.styleElements.clear();
-		this.lastAppliedCss = "";
+		this.containerObservers.clear();
+
+		for (const doc of Array.from(this.trackedDocuments)) {
+			this.cleanupDocument(doc);
+		}
+		this.trackedDocuments.clear();
+		this.hiddenFolderPaths.clear();
 	}
 
 	async loadSettings(): Promise<void> {
@@ -122,24 +144,21 @@ export default class MediahidePlugin extends Plugin {
 		if (this.isUnloaded) {
 			return;
 		}
+		this.recomputeFilterState(includeFolders);
+		this.syncFileExplorers();
+	}
 
+	private recomputeFilterState(includeFolders: boolean): void {
 		const { extensions } = getEffectiveAllowedExtensions(this.settings.allowedExtensions);
-		let hiddenFolders: string[] = [];
+		this.allowedExtensions = extensions;
 
 		if (includeFolders && this.settings.hidePureMediaFolders) {
 			const rootFolder = this.app.vault.getRoot();
-			hiddenFolders = findPureMediaFolders(toVaultFolderNode(rootFolder), extensions);
-		}
-
-		const css = buildMediahideCss(extensions, hiddenFolders);
-		if (css === this.lastAppliedCss) {
-			return;
-		}
-
-		this.lastAppliedCss = css;
-		this.ensureStyleElement(document);
-		for (const styleEl of this.styleElements.values()) {
-			styleEl.textContent = css;
+			this.hiddenFolderPaths = new Set(
+				findPureMediaFolders(toVaultFolderNode(rootFolder), extensions),
+			);
+		} else {
+			this.hiddenFolderPaths = new Set();
 		}
 	}
 
@@ -153,29 +172,115 @@ export default class MediahidePlugin extends Plugin {
 		}, VAULT_REFRESH_DEBOUNCE_MS);
 	}
 
-	private ensureStyleElement(doc: Document): HTMLStyleElement {
-		const existing = this.styleElements.get(doc);
-		if (existing && existing.isConnected) {
-			return existing;
-		}
-
-		const stale = doc.getElementById(STYLE_ELEMENT_ID);
-		if (stale) {
-			stale.remove();
-		}
-
-		const styleEl = doc.head.createEl("style", {
-			attr: { id: STYLE_ELEMENT_ID },
-		});
-		this.styleElements.set(doc, styleEl);
-		return styleEl;
+	private enableDocument(doc: Document): void {
+		this.trackedDocuments.add(doc);
+		doc.body?.classList.add(BODY_ENABLED_CLASS);
 	}
 
-	private removeStyleElement(doc: Document): void {
-		const existing = this.styleElements.get(doc);
-		if (existing) {
-			existing.remove();
-			this.styleElements.delete(doc);
+	private cleanupDocument(doc: Document): void {
+		doc.body?.classList.remove(BODY_ENABLED_CLASS);
+		for (const el of Array.from(doc.querySelectorAll(`.${ITEM_HIDDEN_CLASS}`))) {
+			el.classList.remove(ITEM_HIDDEN_CLASS);
+		}
+
+		for (const [container, observer] of Array.from(this.containerObservers.entries())) {
+			if (container.ownerDocument === doc) {
+				observer.disconnect();
+				this.containerObservers.delete(container);
+			}
+		}
+		this.trackedDocuments.delete(doc);
+	}
+
+	private syncFileExplorers(): void {
+		const activeContainers = new Set<HTMLElement>();
+
+		for (const leaf of this.app.workspace.getLeavesOfType(FILE_EXPLORER_VIEW_TYPE)) {
+			const container = leaf.view.containerEl;
+			activeContainers.add(container);
+			this.enableDocument(container.ownerDocument);
+
+			if (!this.containerObservers.has(container)) {
+				const observer = new MutationObserver((mutations) => {
+					this.handleMutations(mutations);
+				});
+				observer.observe(container, {
+					childList: true,
+					subtree: true,
+					attributes: true,
+					attributeFilter: ["data-path"],
+				});
+				this.containerObservers.set(container, observer);
+			}
+
+			this.syncSubtree(container);
+		}
+
+		for (const [container, observer] of Array.from(this.containerObservers.entries())) {
+			if (!activeContainers.has(container) || !container.isConnected) {
+				observer.disconnect();
+				this.containerObservers.delete(container);
+			}
+		}
+	}
+
+	private handleMutations(mutations: MutationRecord[]): void {
+		if (this.isUnloaded) {
+			return;
+		}
+
+		for (const mutation of mutations) {
+			if (mutation.type === "attributes") {
+				if (!isElementNode(mutation.target)) {
+					continue;
+				}
+				const item = mutation.target.closest(".nav-file, .nav-folder");
+				if (item && isElementNode(item)) {
+					this.syncItem(item);
+				}
+				continue;
+			}
+
+			for (const node of Array.from(mutation.addedNodes)) {
+				if (!isElementNode(node)) {
+					continue;
+				}
+				this.syncSubtree(node);
+			}
+		}
+	}
+
+	private syncSubtree(root: HTMLElement): void {
+		if (root.classList.contains("nav-file") || root.classList.contains("nav-folder")) {
+			this.syncItem(root);
+		}
+
+		const items = root.querySelectorAll(".nav-file, .nav-folder");
+		for (let i = 0; i < items.length; i++) {
+			const item = items[i];
+			if (isElementNode(item)) {
+				this.syncItem(item);
+			}
+		}
+	}
+
+	private syncItem(item: HTMLElement): void {
+		if (item.classList.contains("nav-file")) {
+			const titleEl = item.querySelector(":scope > .nav-file-title");
+			const path = titleEl?.getAttribute("data-path");
+			const shouldHide =
+				typeof path === "string" &&
+				path.length > 0 &&
+				!isPathVisible(path, this.allowedExtensions);
+			item.classList.toggle(ITEM_HIDDEN_CLASS, shouldHide);
+			return;
+		}
+
+		if (item.classList.contains("nav-folder")) {
+			const titleEl = item.querySelector(":scope > .nav-folder-title");
+			const path = titleEl?.getAttribute("data-path");
+			const shouldHide = Boolean(path && this.hiddenFolderPaths.has(path));
+			item.classList.toggle(ITEM_HIDDEN_CLASS, shouldHide);
 		}
 	}
 }
