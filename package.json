@@ -1,0 +1,34 @@
+{
+	"name": "mediahide",
+	"version": "1.0.0",
+	"description": "Hide non-note files such as photos, videos, GIFs, and other media from the file explorer.",
+	"main": "main.js",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/finnxwz/mediahide.git"
+	},
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"typecheck": "tsc -noEmit -skipLibCheck",
+		"test": "vitest run",
+		"test:watch": "vitest"
+	},
+	"keywords": [
+		"obsidian",
+		"obsidian-plugin",
+		"file-explorer",
+		"media",
+		"hide"
+	],
+	"author": "Finn-Christopher Krause",
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^22.10.0",
+		"builtin-modules": "^4.0.0",
+		"esbuild": "^0.25.0",
+		"obsidian": "latest",
+		"typescript": "^5.7.3",
+		"vitest": "^3.0.5"
+	}
+}

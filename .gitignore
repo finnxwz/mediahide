@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output (committed only via GitHub Releases, or keep local for testing)
+main.js
+*.js.map
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Test coverage
+coverage/
