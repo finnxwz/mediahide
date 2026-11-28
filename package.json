@@ -1,7 +1,7 @@
 {
 	"name": "mediahide",
 	"version": "1.0.0",
-	"description": "Automatically hide photos and other media, toggleable anytime.",
+	"description": "Automatically hide photos and other media in the file explorer, toggleable anytime.",
 	"main": "main.js",
 	"repository": {
 		"type": "git",
