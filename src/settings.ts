@@ -1,8 +1,9 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 import {
 	DEFAULT_ALLOWED_EXTENSIONS,
 	formatExtensions,
 	getEffectiveAllowedExtensions,
+	parseExtensions,
 } from "./filter";
 import {
 	DEFAULT_LANGUAGE,
@@ -52,83 +53,101 @@ export class MediahideSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
-	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-
+	getSettingDefinitions(): SettingDefinitionItem[] {
 		const t = getTranslations(this.plugin.settings.language);
 
-		new Setting(containerEl)
-			.setName(t.languageName)
-			.setDesc(t.languageDesc)
-			.addDropdown((dropdown) => {
-				for (const [code, label] of Object.entries(LANGUAGE_LABELS)) {
-					dropdown.addOption(code, label);
-				}
-				dropdown
-					.setValue(this.plugin.settings.language)
-					.onChange(async (value) => {
-						if (!isLanguageCode(value)) {
-							return;
+		return [
+			{
+				name: t.languageName,
+				desc: t.languageDesc,
+				control: {
+					type: "dropdown",
+					key: "language",
+					defaultValue: DEFAULT_SETTINGS.language,
+					options: LANGUAGE_LABELS,
+				},
+			},
+			{
+				name: t.allowedExtensionsName,
+				desc: t.allowedExtensionsDesc,
+				control: {
+					type: "text",
+					key: "allowedExtensions",
+					defaultValue: DEFAULT_SETTINGS.allowedExtensions,
+					placeholder: t.allowedExtensionsPlaceholder,
+					validate: (value) => {
+						const { usedFallback } = getEffectiveAllowedExtensions(value);
+						if (usedFallback) {
+							return t.emptyWhitelistWarning;
 						}
-						this.plugin.settings.language = value;
-						await this.plugin.saveSettings();
-						this.display();
-					});
-			});
+					},
+				},
+			},
+			{
+				name: t.resetDefaultsName,
+				desc: t.resetDefaultsDesc,
+				disabled: () =>
+					formatExtensions(parseExtensions(this.plugin.settings.allowedExtensions)) ===
+					DEFAULT_SETTINGS.allowedExtensions,
+				action: () => {
+					void this.resetAllowedExtensions();
+				},
+			},
+			{
+				name: t.hidePureMediaFoldersName,
+				desc: t.hidePureMediaFoldersDesc,
+				control: {
+					type: "toggle",
+					key: "hidePureMediaFolders",
+					defaultValue: DEFAULT_SETTINGS.hidePureMediaFolders,
+				},
+			},
+		];
+	}
 
-		let warningEl: HTMLElement | null = null;
-		const updateWarningVisibility = (rawValue: string): void => {
-			if (!warningEl) {
+	getControlValue(key: string): unknown {
+		switch (key) {
+			case "language":
+				return this.plugin.settings.language;
+			case "allowedExtensions":
+				return this.plugin.settings.allowedExtensions;
+			case "hidePureMediaFolders":
+				return this.plugin.settings.hidePureMediaFolders;
+			default:
+				return undefined;
+		}
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		if (key === "language") {
+			if (!isLanguageCode(value)) {
 				return;
 			}
-			const { usedFallback } = getEffectiveAllowedExtensions(rawValue);
-			warningEl.toggleClass("is-hidden", !usedFallback);
-		};
+			this.plugin.settings.language = value;
+			await this.plugin.saveSettings();
+			this.update();
+			return;
+		}
 
-		new Setting(containerEl)
-			.setName(t.allowedExtensionsName)
-			.setDesc(t.allowedExtensionsDesc)
-			.addText((text) => {
-				text.inputEl.addClass("mediahide-extensions-input");
-				text.setPlaceholder(t.allowedExtensionsPlaceholder)
-					.setValue(this.plugin.settings.allowedExtensions)
-					.onChange(async (value) => {
-						this.plugin.settings.allowedExtensions = value;
-						updateWarningVisibility(value);
-						await this.plugin.saveSettings();
-						this.plugin.applyStyles();
-					});
-			})
-			.addExtraButton((button) => {
-				button
-					.setIcon("rotate-ccw")
-					.setTooltip(t.resetDefaultsTooltip)
-					.onClick(async () => {
-						this.plugin.settings.allowedExtensions = DEFAULT_SETTINGS.allowedExtensions;
-						await this.plugin.saveSettings();
-						this.plugin.applyStyles();
-						this.display();
-					});
-			});
+		if (key === "allowedExtensions" && typeof value === "string") {
+			this.plugin.settings.allowedExtensions = value;
+			await this.plugin.saveSettings();
+			this.plugin.applyStyles();
+			this.refreshDomState();
+			return;
+		}
 
-		warningEl = containerEl.createDiv({
-			cls: "mediahide-warning",
-			text: t.emptyWhitelistWarning,
-		});
-		updateWarningVisibility(this.plugin.settings.allowedExtensions);
+		if (key === "hidePureMediaFolders" && typeof value === "boolean") {
+			this.plugin.settings.hidePureMediaFolders = value;
+			await this.plugin.saveSettings();
+			this.plugin.applyStyles();
+		}
+	}
 
-		new Setting(containerEl)
-			.setName(t.hidePureMediaFoldersName)
-			.setDesc(t.hidePureMediaFoldersDesc)
-			.addToggle((toggle) => {
-				toggle
-					.setValue(this.plugin.settings.hidePureMediaFolders)
-					.onChange(async (value) => {
-						this.plugin.settings.hidePureMediaFolders = value;
-						await this.plugin.saveSettings();
-						this.plugin.applyStyles();
-					});
-			});
+	private async resetAllowedExtensions(): Promise<void> {
+		this.plugin.settings.allowedExtensions = DEFAULT_SETTINGS.allowedExtensions;
+		await this.plugin.saveSettings();
+		this.plugin.applyStyles();
+		this.update();
 	}
 }
