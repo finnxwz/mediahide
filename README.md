@@ -13,7 +13,7 @@ Mediahide keeps your file explorer focused on your notes and folders instead of 
 ## 💡 Additional info
 
 I’ve added some settings to the plugin menu that let you personalize your Mediahide experience:
-- **Visible file extensions:** choose which file types stay visible in the file explorer. By default, `.md`, `.canvas` and `.base` files remain visible — add any extra extensions (such as `pdf`) or reset to defaults anytime.
+- **Visible file extensions:** choose which file types stay visible in the file explorer. By default, .md, .canvas and .base files remain visible - add any extra extensions (such as `pdf`) or reset to defaults anytime.
 - **Hide pure-media folders:** optionally also hide folders that contain only hidden files (such as an `Attachments` folder). Genuinely empty and newly created folders always stay visible.
 - **Language:** choose between English, German, French and Spanish for the plugin settings.
 - Mediahide is display-only and never renames, moves or deletes any files in your vault.
