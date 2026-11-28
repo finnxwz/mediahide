@@ -1,36 +1,33 @@
-# Mediahide
+![Mediahide Banner](https://raw.githubusercontent.com/finnxwz/mediahide/main/mediahide-banner.png)
 
-**Mediahide** is a lightweight Obsidian plugin for Desktop and Mobile that hides non-note files (photos, videos, GIFs, audio, PDFs, and other attachments) from the **File Explorer** as soon as the plugin is enabled.
+**Automatically hide photos and other media in the file explorer, toggleable anytime.**
 
-Search, Quick Switcher, Graph View, and embedded media inside your notes remain completely unaffected.
+Mediahide keeps your file explorer focused on your notes and folders instead of pasted images, videos, GIFs and other attachments.
 
-## Features
+## 🖱️ How to use
 
-- **Instant whitelist filtering:** Once Mediahide is enabled, only note files (`.md`, `.canvas`, `.base` by default) and folders stay visible in the File Explorer. Disable the plugin to immediately show all files again.
-- **Customizable whitelist:** Add or remove visible file extensions in the plugin settings (for example, add `pdf` if you want PDFs visible). If the input is cleared, the defaults remain active so your notes never disappear by accident.
-- **Optional pure-media folder hiding:** Optionally hide folders that recursively contain only hidden files (such as an `Attachments` folder), while always keeping genuinely empty or newly created folders visible.
-- **Zero UI clutter:** No extra ribbon buttons, header icons, or commands.
-- **Multi-language settings:** Built-in language selector supporting **English (Default)**, **Deutsch**, **Français**, and **Español**.
-- **Desktop & Mobile ready:** Uses clean, scoped CSS with full cleanup on unload.
+- After installing and activating Mediahide, you're all set. Photos, videos, GIFs, audio files, PDFs and other non-note files are hidden from the file explorer automatically.
+- To show all media files again, simply toggle Mediahide off under **Settings → Community plugins** and turn it back on whenever you want them hidden.
+- Search, Quick Switcher, Graph View and embedded media inside your notes keep working normally.
 
-## Installation
+## 💡 Additional info
 
-### From Community Plugins (once approved)
+I’ve added some settings to the plugin menu that let you personalize your Mediahide experience:
+- **Visible file extensions:** choose which file types stay visible in the file explorer. By default, `.md`, `.canvas` and `.base` files remain visible — add any extra extensions (such as `pdf`) or reset to defaults anytime.
+- **Hide pure-media folders:** optionally also hide folders that contain only hidden files (such as an `Attachments` folder). Genuinely empty and newly created folders always stay visible.
+- **Language:** choose between English, German, French and Spanish for the plugin settings.
+- Mediahide is display-only and never renames, moves or deletes any files in your vault.
 
-1. Open **Settings → Community plugins** in Obsidian.
-2. Search for **Mediahide** and click **Install**, then **Enable**.
+## 💻 You might also like some other plugins I've made:
 
-### Manual Installation
+- **[Notemoji](obsidian://show-plugin?id=notemoji)** - Assign emoji icons to notes and folders in the file explorer to make your vault feel a little cozier.
+- **[TidyTasks](obsidian://show-plugin?id=tidytasks)** - Automatically move completed tasks to the bottom of each Markdown task list, keeping subtasks attached and surrounding text in place.
+- **[Cloudboard](obsidian://show-plugin?id=cloudboard)** - Create Pinterest-style image boards with both local and online images, without requiring the use of Obsidian Canvas.
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/finnxwz/mediahide/releases/latest).
-2. Copy those three files into `<your-vault>/.obsidian/plugins/mediahide/`.
-3. Reload Obsidian and enable **Mediahide** under **Settings → Community plugins**.
+Thank you for using my plugins and supporting my work! My plugins are designed to work across Windows, macOS, Android, and iOS.
 
-## Development
+## ⚠️ Feedback and support
 
-```bash
-npm install
-npm run dev      # Watch mode (rebuilds main.js on changes)
-npm run build    # Type-check and production build
-npm test         # Run unit tests
-```
+Found a bug or have a suggestion? Open an issue in this repository's **GitHub Issues** tab. Include your Obsidian version, device/platform, a small Markdown example and what you expected to happen. Please remove private note content before sharing examples.
+
+Thanks for using my plugins and supporting my work! - Finn
