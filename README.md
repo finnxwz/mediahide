@@ -2,7 +2,7 @@
 
 **Automatically hide photos and other media in the file explorer, toggleable anytime.**
 
-Whenever you paste images, videos, GIFs or other media into a note, Obsidian automatically adds those files to your file explorer. Mediahide hides those media files so your file explorer stays focused on your notes and folders.
+Mediahide automatically hides images, videos, and other media from your file explorer, so it never feels messy and disorganized when you paste media into your notes.
 
 ## 🖱️ How to use
 
