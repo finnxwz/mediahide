@@ -164,9 +164,9 @@ export default class MediahidePlugin extends Plugin {
 			stale.remove();
 		}
 
-		const styleEl = doc.createElement("style");
-		styleEl.id = STYLE_ELEMENT_ID;
-		doc.head.appendChild(styleEl);
+		const styleEl = doc.head.createEl("style", {
+			attr: { id: STYLE_ELEMENT_ID },
+		});
 		this.styleElements.set(doc, styleEl);
 		return styleEl;
 	}

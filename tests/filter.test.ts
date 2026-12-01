@@ -41,11 +41,10 @@ describe("parseExtensions", () => {
 		]);
 	});
 
-	it("preserves compound extensions and rejects path separators", () => {
-		expect(parseExtensions("excalidraw.md, bad/ext, worse\\ext, c++")).toEqual([
-			"excalidraw.md",
-			"c++",
-		]);
+	it("preserves compound extensions and rejects path separators and control characters", () => {
+		expect(
+			parseExtensions("excalidraw.md, bad/ext, worse\\ext, bad\u0000ext, bad\u007fext, c++"),
+		).toEqual(["excalidraw.md", "c++"]);
 	});
 
 	it("returns an empty array for blank or dot-only input", () => {

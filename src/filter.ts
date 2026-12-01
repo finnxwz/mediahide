@@ -17,7 +17,16 @@ export interface EffectiveExtensionsResult {
 	usedFallback: boolean;
 }
 
-const INVALID_EXTENSION_CHARS = /[/\\\u0000-\u001f\u007f]/;
+function hasInvalidExtensionChar(value: string): boolean {
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i);
+		// Reject ASCII control characters (0x00-0x1F, 0x7F) and path separators ('/' 0x2F, '\\' 0x5C).
+		if (code <= 0x1f || code === 0x7f || code === 0x2f || code === 0x5c) {
+			return true;
+		}
+	}
+	return false;
+}
 
 /**
  * Parses a comma-, semicolon-, or whitespace-separated list of file extensions.
@@ -31,7 +40,7 @@ export function parseExtensions(raw: string): string[] {
 
 	for (const token of raw.split(/[,;\s]+/)) {
 		const cleaned = token.trim().toLowerCase().replace(/^\.+|\.+$/g, "");
-		if (!cleaned || INVALID_EXTENSION_CHARS.test(cleaned)) {
+		if (!cleaned || hasInvalidExtensionChar(cleaned)) {
 			continue;
 		}
 		if (!seen.has(cleaned)) {
