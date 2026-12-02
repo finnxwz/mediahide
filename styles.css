@@ -1,1 +1,8 @@
-/* Mediahide dynamically manages scoped file explorer visibility rules. */
+body.mediahide-enabled
+	.workspace-leaf-content[data-type="file-explorer"]
+	.nav-file.mediahide-hidden,
+body.mediahide-enabled
+	.workspace-leaf-content[data-type="file-explorer"]
+	.nav-folder.mediahide-hidden {
+	display: none !important;
+}

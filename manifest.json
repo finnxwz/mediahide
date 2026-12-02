@@ -1,7 +1,7 @@
 {
 	"id": "mediahide",
 	"name": "Mediahide",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"minAppVersion": "1.13.0",
 	"description": "Automatically hide photos and other media in the file explorer, toggleable anytime.",
 	"author": "Finn-Christopher Krause",
