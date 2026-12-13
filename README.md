@@ -10,6 +10,8 @@ Mediahide automatically hides images, videos, and other media from your file exp
 - To show all media files again, simply toggle Mediahide off under **Settings → Community plugins** and turn it back on whenever you want them hidden.
 - Search, Quick Switcher, Graph View and embedded media inside your notes keep working normally.
 
+![Mediahide Demo](https://raw.githubusercontent.com/finnxwz/mediahide/main/mediahide-demo.gif)
+
 ## 💡 Additional info
 
 I’ve added some settings to the plugin menu that let you personalize your Mediahide experience:
